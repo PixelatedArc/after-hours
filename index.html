@@ -58,7 +58,7 @@ button.go{background:var(--ball);color:#0d1503;border-color:transparent;font-wei
 button.go:hover{background:#ecff7c}
 @keyframes beckon{0%,60%,100%{box-shadow:0 0 0 0 rgba(220,245,66,.5)}85%{box-shadow:0 0 0 14px rgba(220,245,66,0)}}
 .scr{position:fixed;inset:0;z-index:6;display:grid;align-items:end;padding:max(28px,env(safe-area-inset-top)) max(24px,5vw) max(32px,env(safe-area-inset-bottom))}
-#title[hidden],.scr[hidden],#hud[hidden],#rev[hidden],#msg[hidden]{display:none}
+.poster[hidden],.scr[hidden],#hud[hidden],#rev[hidden],#msg[hidden]{display:none}
 .card{width:min(640px,100%);display:grid;gap:20px;justify-items:start}
 .scr .card>*{animation:rise .8s var(--out) both}
 .scr .card>:nth-child(2){animation-delay:.07s}.scr .card>:nth-child(3){animation-delay:.14s}.scr .card>:nth-child(4){animation-delay:.21s}
@@ -71,8 +71,8 @@ button.go:hover{background:#ecff7c}
 .small{font-size:14px;color:var(--dim)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 
-/* title: a poster. The name stands on a chalk baseline; everything you need sits below it, spaced out */
-#title{display:grid;grid-template-rows:auto 1fr auto auto auto auto;align-items:stretch;padding:max(24px,env(safe-area-inset-top)) max(24px,5vw) max(22px,env(safe-area-inset-bottom))}
+/* title, pause and end: posters. The headline stands on a chalk baseline; everything you need sits below it, spaced out */
+.poster{display:grid;grid-template-rows:auto 1fr auto auto auto auto;align-items:stretch;padding:max(24px,env(safe-area-inset-top)) max(24px,5vw) max(22px,env(safe-area-inset-bottom))}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:20px}
 .mark{font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.06em}
 .ttl{grid-row:3;font-size:min(17.4vw,36vh);text-transform:uppercase;white-space:nowrap;overflow:hidden;padding-top:.06em;margin-bottom:-.04em}
@@ -93,11 +93,16 @@ button.go:hover{background:#ecff7c}
 #title .ttl span{animation:stand 1s var(--out) both .45s}
 #title .ttl span+span{animation-delay:.55s}
 #title .top,#title .base,#title .keys{animation:fade .8s ease both 1s}
+/* pause and end answer a click, so they arrive faster */
+#pz .chalk,#end .chalk{animation:draw .6s var(--out) both}
+#pz .ttl span,#end .ttl span{animation:stand .7s var(--out) both .15s}
+#end .ttl span+span{animation-delay:.22s}
+#pz .top,#pz .base,#pz .keys,#end .top,#end .base{animation:fade .5s ease both .45s}
 @keyframes draw{from{transform:scaleX(0)}}
 @keyframes stand{from{transform:translateY(105%)}}
 @keyframes fade{from{opacity:0}}
-@media (max-width:860px){.base{grid-template-columns:1fr auto}.base .lead{grid-column:1/-1}}
-@media (max-aspect-ratio:4/5){.ttl{font-size:min(34vw,24vh);white-space:normal}.ttl span{display:block}.base{grid-template-columns:1fr}.base .go{width:100%}}
+@media (max-width:860px){.base,#end .base{grid-template-columns:1fr auto}.base .lead{grid-column:1/-1}#end .stats{grid-column:1/-1;justify-content:start}#end .base .row{grid-column:1/-1}}
+@media (max-aspect-ratio:4/5){.ttl{font-size:min(34vw,24vh);white-space:normal}.ttl span{display:block}.base{grid-template-columns:1fr}.base .go{width:100%}#pz .base,#end .base{grid-template-columns:1fr}#pz .ttl{font-size:min(26vw,24vh)}}
 kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;color:var(--ink)}
 
 #hud{position:fixed;z-index:6;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(14px,3vw) 0;pointer-events:none}
@@ -133,19 +138,18 @@ kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-b
 #rev.in .card>:nth-child(2){animation:none}
 #rev.in .card>:nth-child(3){animation-delay:.25s}#rev.in .card>:nth-child(4){animation-delay:.35s}
 
-#end h1{font-size:clamp(72px,min(15vw,17vh),180px);text-transform:uppercase}
-#end.won h1{color:var(--ball)}
-#fin{font:400 clamp(36px,6vw,56px)/1 Anton,Impact,sans-serif}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(520px,100%)}
-.stats div{background:rgba(3,8,22,.5);border:1px solid var(--line);border-radius:16px;padding:12px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#end.won .ttl{color:var(--ball)}
+#end .base{grid-template-columns:auto minmax(0,1fr) auto;align-items:end}
+.fin{display:grid;gap:6px}
+#fin{font:400 clamp(48px,7vw,84px)/.9 Anton,Impact,sans-serif}
+.stats{display:flex;gap:clamp(20px,3.5vw,48px);justify-content:center}
 .stats b{display:block;font:400 34px/1.05 Anton,Impact,sans-serif}
 .stats span{font-size:13px;color:var(--dim)}
-#pz{align-items:center;justify-items:center;background:rgba(2,6,18,.6)}
-#pz .card{justify-items:center;text-align:center}
-#pz h2{font-size:80px;text-transform:uppercase}
+#pz{background:rgba(2,6,18,.8)}
+#pz .base{grid-template-columns:minmax(0,1fr) auto}
 #err{position:fixed;inset:auto 0 40%;text-align:center;z-index:7;padding:0 20px}
 @media (max-height:620px){.card{gap:12px}.lead{font-size:16px}}
-@media (prefers-reduced-motion:reduce){.kb.on,#grain,button.go,#title *{animation:none!important}.scr .card>*,#rev.in .card>*,#revS .up,.tag.pop,.tag.pop b,#msg.hot{animation:none}button,button:hover,button:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.kb.on,#grain,button.go,.poster *{animation:none!important}.scr .card>*,#rev.in .card>*,#revS .up,.tag.pop,.tag.pop b,#msg.hot{animation:none}button,button:hover,button:active{transform:none}}
 </style>
 </head>
 <body class="lit">
@@ -167,7 +171,7 @@ kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-b
 </header>
 <p id="msg" hidden></p>
 
-<section id="title" class="scr">
+<section id="title" class="scr poster">
   <div class="top"><span class="mark">ZFR</span><span class="small" id="rec"></span></div>
   <h1 class="ttl"><span>After</span> <span>Hours</span></h1>
   <div class="chalk" aria-hidden="true"></div>
@@ -196,26 +200,29 @@ kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-b
   </div>
 </section>
 
-<section id="pz" class="scr" hidden>
-  <div class="card">
-    <h2>Paused</h2>
+<section id="pz" class="scr poster" hidden>
+  <div class="top"><span class="mark">ZFR</span></div>
+  <h2 class="ttl num"><span>Paused</span></h2>
+  <div class="chalk" aria-hidden="true"></div>
+  <div class="base">
+    <p class="lead" id="pzL"></p>
     <div class="row"><button class="go" id="resB">Resume</button><button id="rstB">Restart</button><button id="menuB">Main menu</button></div>
   </div>
+  <p class="keys"><kbd>Esc</kbd> resumes.</p>
 </section>
 
-<section id="end" class="scr" hidden>
-  <div class="card">
-    <p class="eyebrow">Final score</p>
-    <h1 id="endH">Match won</h1>
-    <p id="fin">7 – 4</p>
-    <p class="lead" id="endP"></p>
+<section id="end" class="scr poster" hidden>
+  <div class="top"><span class="mark">ZFR</span><span class="small" id="rec2"></span></div>
+  <h1 class="ttl" id="endH"><span>Match</span> <span>won</span></h1>
+  <div class="chalk" aria-hidden="true"></div>
+  <div class="base">
+    <div class="fin"><p id="fin">7–4</p><p class="small" id="endP"></p></div>
     <div class="stats">
       <div><b id="stR">0</b><span>Longest rally</span></div>
       <div><b id="stH">0</b><span>Your returns</span></div>
-      <div><b id="stT">0</b><span>Top speed km/h</span></div>
+      <div><b id="stT">0</b><span>Top speed, km/h</span></div>
     </div>
     <div class="row"><button class="go" id="againB">Rematch</button><button id="endMenu">Main menu</button><button id="shareB">Copy link</button></div>
-    <p class="small" id="rec2"></p>
   </div>
 </section>
 <p id="err" hidden>This game needs WebGL. Try a recent version of Chrome, Edge, Safari or Firefox.</p>
@@ -372,7 +379,7 @@ const W3 = (a, b, y) => new T.Vector3(a - NET, y, b);
 let R, scene, cam, hemi, courtTex, courtCtx, courtMat, ballS, ballV, ballM, ballGlow, ballShadow, trail = [], hist = [],
   rP, rO, ringPool = [], pts, ptsData = [], V = false, fovBase = 30, baseUnder = null, baseOver = null, baseV = null;
 const camBase = new T.Vector3();
-const CW = 1536, CH = 819; // court texture: a -3..27, b -8..8
+const CW = 1536, CH = 819, RUNOFF = 'rgb(13,36,98)'; // court texture: a -3..27, b -8..8
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
@@ -392,26 +399,27 @@ function paintBase() {
   const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; };
   baseUnder = mk(); baseOver = mk();
   let g = baseUnder.getContext('2d');
-  // a soft shadow under the court so it sits on the glass
-  g.save(); g.shadowColor = 'rgba(0,4,16,.75)'; g.shadowBlur = .5 * kk; g.fillStyle = 'rgba(0,4,16,.45)';
-  g.fillRect(px(-.4), py(-HALF - .4), (L + .8) * kk, (2 * HALF + .8) * kk); g.restore();
+  // run-off: the same surface keeps going past every edge of the screen (the floor plane carries it on)
+  g.fillStyle = RUNOFF; g.fillRect(0, 0, CW, CH);
   let gr = g.createLinearGradient(px(0), 0, px(L), 0);
   gr.addColorStop(0, 'rgb(40,92,206)'); gr.addColorStop(.5, 'rgb(22,62,158)'); gr.addColorStop(1, 'rgb(40,92,206)');
   g.fillStyle = gr; g.fillRect(px(0), py(-HALF), L * kk, 2 * HALF * kk);
   g.fillStyle = 'rgba(2,10,34,.26)';
   g.fillRect(px(0), py(-HALF), L * kk, (HALF - 4.11) * kk); g.fillRect(px(0), py(4.11), L * kk, (HALF - 4.11) * kk);
   // floodlight pools baked into the surface instead of real-time spotlights
-  for (const [a, b] of [[3, -3.5], [3, 3.5], [21, -3.5], [21, 3.5]]) {
-    const r = 7 * kk, q = g.createRadialGradient(px(a), py(b), 0, px(a), py(b), r);
+  for (const [a, b] of [[3, -2], [3, 2], [21, -2], [21, 2]]) {
+    const r = 5.5 * kk, q = g.createRadialGradient(px(a), py(b), 0, px(a), py(b), r);
     q.addColorStop(0, 'rgba(255,240,210,.13)'); q.addColorStop(1, 'rgba(255,240,210,0)');
     g.fillStyle = q; g.fillRect(px(a) - r, py(b) - r, 2 * r, 2 * r);
   }
   g.fillStyle = 'rgba(255,255,255,.035)';
   for (let i = 0; i < 5000; i++) g.fillRect(px(Math.random() * L), py((Math.random() * 2 - 1) * HALF), 2, 2);
   g = baseOver.getContext('2d');
-  for (const [a, r] of [[-1.5, V ? Math.PI / 2 : -Math.PI / 2], [L + 1.5, Math.PI / 2]]) {
-    g.save(); g.fillStyle = 'rgba(255,255,255,.16)'; g.font = `${.75 * kk}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.translate(px(a), py(0)); g.rotate(r); g.fillText('AFTER HOURS', 0, 0); g.restore();
+  // lettering on the run-off where the screen has room: behind the baselines in portrait, beside the sidelines in landscape
+  const words = V ? [[-1.5, 0, Math.PI / 2], [L + 1.5, 0, Math.PI / 2]] : [[NET / 2, -HALF - 1.1, 0], [NET * 1.5, HALF + 1.1, 0]];
+  for (const [a, b, r] of words) {
+    g.save(); g.fillStyle = 'rgba(255,255,255,.14)'; g.font = `${.75 * kk}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.translate(px(a), py(b)); g.rotate(r); g.fillText('AFTER HOURS', 0, 0); g.restore();
   }
   g.strokeStyle = 'rgba(250,252,255,.96)'; g.shadowColor = 'rgba(210,230,255,.9)'; g.shadowBlur = 10;
   const ln = (a0, b0, a1, b1, w = .07) => { g.lineWidth = w * kk; g.beginPath(); g.moveTo(px(a0), py(b0)); g.lineTo(px(a1), py(b1)); g.stroke(); };
@@ -494,6 +502,10 @@ function initGL() {
   courtMat = new T.MeshBasicMaterial({ map: courtTex, transparent: true, color: 0xe0e0e0 });
   const court = new T.Mesh(new T.PlaneGeometry(30, 16), courtMat);
   court.rotation.x = -Math.PI / 2; scene.add(court);
+  // floor: the run-off colour out to the horizon, lit by the same floodlight value as the court
+  const floor = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicMaterial({ map: canvasTex(2, 2, g => { g.fillStyle = RUNOFF; g.fillRect(0, 0, 2, 2); }) }));
+  floor.material.color = courtMat.color;
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -.02; scene.add(floor);
 
   const netTex = canvasTex(512, 48, (g, w, h) => {
     g.strokeStyle = 'rgba(10,14,22,.85)'; g.lineWidth = 1.2;
@@ -552,8 +564,8 @@ function fitCamera() {
   const el = (V ? 56 : 64) * Math.PI / 180;
   const corners = [];
   // the court fills the screen: only a thin margin for the rackets and the score tags
-  for (const a of [-.9, L + .9]) for (const b of [-5.75, 5.75]) for (const y of [0, 1.3]) corners.push(W3(a, b, y));
-  const lim = [1, .86, -.99];
+  for (const a of [-.55, L + .55]) for (const b of [-5.6, 5.6]) for (const y of [0, 1.2]) corners.push(W3(a, b, y));
+  const lim = [1, V ? .84 : .9, -.99];
   let d = 10;
   for (; d < 200; d += .1) {
     if (V) cam.position.set(-d * Math.cos(el), d * Math.sin(el), 0); else cam.position.set(0, d * Math.sin(el), d * Math.cos(el));
@@ -1012,9 +1024,9 @@ function endMatch() {
   try { localStorage.setItem('nm.rec', JSON.stringify(rec)); } catch (e) {}
   if (ac) won ? sfx.win() : sfx.lose();
   G.mode = 'over'; G.mp = false; lit(true); setAmb(); setTension();
-  $('end').className = 'scr' + (won ? ' won' : '');
-  $('endH').textContent = won ? 'Match won' : 'Match lost';
-  $('fin').textContent = `${G.sP} – ${G.sO}`;
+  $('end').className = 'scr poster' + (won ? ' won' : '');
+  $('endH').innerHTML = `<span>Match</span> <span>${won ? 'won' : 'lost'}</span>`;
+  $('fin').textContent = `${G.sP}–${G.sO}`;
   $('endP').textContent = won
     ? (G.sO >= 6 ? 'Taken all the way under the lights.' : 'Clean, sharp, done.')
     : (G.sP >= 6 ? 'So close. One more?' : 'The lights are still on. Go again.');
@@ -1025,7 +1037,11 @@ function endMatch() {
 }
 function pause(on) {
   if (G.mode !== 'play') return;
-  G.paused = on; on ? showScreen('pz') : $('pz').hidden = true;
+  G.paused = on;
+  if (on) $('pzL').textContent = `You ${G.sP}, opponent ${G.sO}. ${D() === DIFF.easy ? 'Easy' : D() === DIFF.hard ? 'Hard' : 'Normal'} opponent, first to 7, win by 2.`;
+  on ? showScreen('pz') : $('pz').hidden = true;
+  const showHud = !on && G.state !== 'reveal';
+  $('hud').hidden = !showHud; $('msg').hidden = !showHud;
   if (on) $('resB').focus();
   if (ac) on ? ac.suspend() : ac.resume();
 }
