@@ -32,6 +32,7 @@ body.lit .kb.on{animation:kb 26s ease-in-out infinite alternate}
 @keyframes kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.1) translate(-2%,-1.5%)}}
 #tone{position:fixed;inset:0;background:linear-gradient(155deg,#2453c9 0%,#0b2a78 45%,#041033 100%);mix-blend-mode:multiply;transition:opacity .9s ease}
 #flood{position:fixed;inset:0;background:radial-gradient(60% 50% at 12% 0%,rgba(190,215,255,.28),transparent 70%),radial-gradient(55% 45% at 92% 4%,rgba(220,245,66,.12),transparent 70%);mix-blend-mode:screen;transition:opacity .9s}
+body:not(.lit) #grain{display:none}
 #grain{position:fixed;inset:-50%;opacity:.12;pointer-events:none;z-index:5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,0,.72) 100%);transition:opacity .8s}
@@ -45,7 +46,7 @@ body.lit #gl{opacity:0}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4}
 
 /* ui */
-button{font:600 16px "Inter Tight",system-ui,sans-serif;color:inherit;cursor:pointer;border-radius:999px;min-height:48px;padding:0 26px;border:1px solid var(--line);background:rgba(255,255,255,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .22s var(--spring),background .2s}
+button{font:600 16px "Inter Tight",system-ui,sans-serif;color:inherit;cursor:pointer;border-radius:999px;min-height:48px;padding:0 26px;border:1px solid var(--line);background:rgba(12,18,34,.72);transition:transform .22s var(--spring),background .2s}
 button:hover{background:rgba(255,255,255,.16);transform:translateY(-2px)}
 button:active{transform:translateY(1px) scale(1.04,.9);transition-duration:.06s}
 button:focus-visible,label:has(input:focus-visible){outline:2px solid var(--ball);outline-offset:3px}
@@ -79,7 +80,7 @@ kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-b
 #hud button{pointer-events:auto;width:48px;padding:0;display:grid;place-items:center}
 #hud svg{width:18px;height:18px;fill:currentColor}
 .sc{display:flex;align-items:center;gap:10px;flex:1;justify-content:center}
-.tag{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;padding:6px 16px;border-radius:999px;background:rgba(3,8,22,.55);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tag{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;padding:6px 16px;border-radius:999px;background:rgba(3,8,22,.78);border:1px solid var(--line)}
 .tag b{font:400 24px/1 Anton,Impact,sans-serif;display:inline-block}
 .tag.pop{animation:pop .6s both}
 .tag.pop b{animation:popn .6s both}
@@ -201,7 +202,9 @@ const T = window.THREE;
 // ---------- photos ----------
 const PH = ['img/night-rally.jpg', 'img/in-action.jpg', 'img/under-lights.jpg', 'img/ready.jpg', 'img/floodlit-courts.jpg', 'img/court-line.jpg'];
 const HERO = 'img/ball-dark.jpg';
-[HERO, ...PH].forEach(f => { const i = new Image(); i.src = f; });
+const preload = f => { const i = new Image(); i.src = f; };
+preload(HERO);
+addEventListener('load', () => setTimeout(() => PH.forEach(preload), 400));
 const kbs = [...document.querySelectorAll('.kb')];
 let kbI = 0, phI = 0, curPhoto = null;
 function setPhoto(f) {
@@ -327,7 +330,7 @@ function setMute(m) {
 
 // ---------- state ----------
 const G = { mode: 'menu', diff: 'normal', sP: 0, sO: 0, state: 'idle', t: 0, server: 'P', rally: 0, longest: 0, hits: 0, top: 0, paused: false,
-  popP: 0, popO: 0, pulse: 0, ts: 1, mp: false, hb: 0, lightStart: -1e9, bT: -1e9, hT: -1e9, bflash: 0, last: 'P', z0: 1 };
+  pulse: 0, ts: 1, mp: false, hb: 0, lightStart: -1e9, bT: -1e9, hT: -1e9, bflash: 0, last: 'P', z0: 1 };
 const ball = { a: PA + 1, b: 0, z: 1, va: 0, vb: 0, from: 0, to: L, bounced: false, passed: false };
 const mkPad = () => ({ b: 0, vb: 0, tb: 0, aim: 0, react: 0, tgt: 0, s: 0, sv: 0, lean: 0, lv: 0, vib: 0, prep: 0 });
 const P = mkPad(), O = mkPad();
@@ -337,190 +340,181 @@ const serverFor = n => n === 0 ? 'P' : (Math.floor((n - 1) / 2) % 2 === 0 ? 'O' 
 const winner = (x, y) => (x >= 7 && x - y >= 2) || x >= 10;
 const W3 = (a, b, y) => new T.Vector3(a - NET, y, b);
 
-// ---------- 3D scene ----------
-let R, scene, cam, hemi, spots = [], cones = [], courtTex, courtCtx, courtMat, ballS, ballV, ballM, ballGlow, ballShadow, bL, trail = [], hist = [],
-  rP, rO, lP, lO, ringPool = [], pts, ptsData = [], dust, dustData = [], V = false, fovBase = 30;
+// ---------- 3D scene (kept light: 2 lights, no shadow maps, few draw calls) ----------
+let R, scene, cam, hemi, courtTex, courtCtx, courtMat, ballS, ballV, ballM, ballGlow, ballShadow, trail = [], hist = [],
+  rP, rO, ringPool = [], pts, ptsData = [], V = false, fovBase = 30, baseUnder = null, baseOver = null, baseV = null;
 const camBase = new T.Vector3();
-const CW = 2048, CH = 1092; // court texture: a -3..27, b -8..8
+const CW = 1536, CH = 819; // court texture: a -3..27, b -8..8
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
 }
-function radialTex(stops) {
-  return canvasTex(128, 128, g => {
-    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+function radialTex(stops, size = 64) {
+  return canvasTex(size, size, g => {
+    const r = size / 2, gr = g.createRadialGradient(r, r, 0, r, r, r);
     stops.forEach(([o, c]) => gr.addColorStop(o, c));
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = gr; g.fillRect(0, 0, size, size);
   });
 }
-
-function paintCourt() {
-  const g = courtCtx, kk = CW / 30, px = a => (a + 3) * kk, py = b => (b + 8) * kk;
-  g.clearRect(0, 0, CW, CH);
+const kk = CW / 30, px = a => (a + 3) * kk, py = b => (b + 8) * kk;
+// the static court is drawn once into two layers; a score change only stacks them with the numbers
+function paintBase() {
+  baseV = V;
+  const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; };
+  baseUnder = mk(); baseOver = mk();
+  let g = baseUnder.getContext('2d');
   g.save(); g.translate(CW / 2, CH / 2); g.scale(1, CH / CW);
   let gr = g.createRadialGradient(0, 0, 0, 0, 0, CW / 2);
   gr.addColorStop(0, 'rgba(6,18,52,.7)'); gr.addColorStop(.6, 'rgba(6,18,52,.4)'); gr.addColorStop(1, 'rgba(6,18,52,0)');
   g.fillStyle = gr; g.fillRect(-CW / 2, -CW / 2, CW, CW); g.restore();
   gr = g.createLinearGradient(px(0), 0, px(L), 0);
-  gr.addColorStop(0, 'rgba(26,74,186,.82)'); gr.addColorStop(.5, 'rgba(14,50,140,.72)'); gr.addColorStop(1, 'rgba(26,74,186,.82)');
+  gr.addColorStop(0, 'rgb(40,92,206)'); gr.addColorStop(.5, 'rgb(22,62,158)'); gr.addColorStop(1, 'rgb(40,92,206)');
   g.fillStyle = gr; g.fillRect(px(0), py(-HALF), L * kk, 2 * HALF * kk);
   g.fillStyle = 'rgba(2,10,34,.26)';
   g.fillRect(px(0), py(-HALF), L * kk, (HALF - 4.11) * kk); g.fillRect(px(0), py(4.11), L * kk, (HALF - 4.11) * kk);
-  for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(px(Math.random() * L), py((Math.random() * 2 - 1) * HALF), 2, 2); }
-  for (const [s, a, pop, col] of [[G.sP, NET / 2, G.popP, '220,245,66'], [G.sO, NET * 1.5, G.popO, '255,107,87']]) {
-    g.save(); g.translate(px(a), py(0)); if (V) g.rotate(Math.PI / 2);
-    const sc = 1 + pop * .12; g.scale(sc, sc);
-    const size = (V ? 5.2 : 6.2) * kk;
-    g.font = `${size}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = `rgba(${col},${.07 + pop * .35})`; g.fillText(String(s).padStart(2, '0'), 0, size * .05);
-    g.lineWidth = 4; g.strokeStyle = `rgba(${col},${.3 + pop * .5})`; g.strokeText(String(s).padStart(2, '0'), 0, size * .05);
-    g.restore();
+  // floodlight pools baked into the surface instead of real-time spotlights
+  for (const [a, b] of [[3, -3.5], [3, 3.5], [21, -3.5], [21, 3.5]]) {
+    const r = 7 * kk, q = g.createRadialGradient(px(a), py(b), 0, px(a), py(b), r);
+    q.addColorStop(0, 'rgba(255,240,210,.13)'); q.addColorStop(1, 'rgba(255,240,210,0)');
+    g.fillStyle = q; g.fillRect(px(a) - r, py(b) - r, 2 * r, 2 * r);
   }
+  g.fillStyle = 'rgba(255,255,255,.035)';
+  for (let i = 0; i < 5000; i++) g.fillRect(px(Math.random() * L), py((Math.random() * 2 - 1) * HALF), 2, 2);
+  g = baseOver.getContext('2d');
   for (const [a, r] of [[-1.5, V ? Math.PI / 2 : -Math.PI / 2], [L + 1.5, Math.PI / 2]]) {
     g.save(); g.fillStyle = 'rgba(255,255,255,.16)'; g.font = `${.75 * kk}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.translate(px(a), py(0)); g.rotate(r); g.fillText('AFTER HOURS', 0, 0); g.restore();
   }
-  g.strokeStyle = 'rgba(250,252,255,.96)'; g.lineCap = 'butt';
-  g.shadowColor = 'rgba(210,230,255,.9)'; g.shadowBlur = 14;
+  g.strokeStyle = 'rgba(250,252,255,.96)'; g.shadowColor = 'rgba(210,230,255,.9)'; g.shadowBlur = 10;
   const ln = (a0, b0, a1, b1, w = .07) => { g.lineWidth = w * kk; g.beginPath(); g.moveTo(px(a0), py(b0)); g.lineTo(px(a1), py(b1)); g.stroke(); };
   ln(0, -HALF - .035, 0, HALF + .035, .1); ln(L, -HALF - .035, L, HALF + .035, .1);
   for (const s of [-1, 1]) { ln(0, s * HALF, L, s * HALF); ln(0, s * 4.11, L, s * 4.11); }
   ln(NET - 6.4, -4.11, NET - 6.4, 4.11); ln(NET + 6.4, -4.11, NET + 6.4, 4.11); ln(NET - 6.4, 0, NET + 6.4, 0);
   ln(0, 0, .3, 0); ln(L - .3, 0, L, 0);
-  g.shadowBlur = 0;
+}
+function paintCourt() {
+  if (!courtCtx) return;
+  if (!baseUnder || baseV !== V) paintBase();
+  const g = courtCtx;
+  g.clearRect(0, 0, CW, CH); g.drawImage(baseUnder, 0, 0);
+  for (const [s, a, col] of [[G.sP, NET / 2, '220,245,66'], [G.sO, NET * 1.5, '255,107,87']]) {
+    g.save(); g.translate(px(a), py(0)); if (V) g.rotate(Math.PI / 2);
+    const size = (V ? 5.2 : 6.2) * kk, txt = String(s).padStart(2, '0');
+    g.font = `${size}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = `rgba(${col},.08)`; g.fillText(txt, 0, size * .05);
+    g.lineWidth = 3; g.strokeStyle = `rgba(${col},.32)`; g.strokeText(txt, 0, size * .05);
+    g.restore();
+  }
+  g.drawImage(baseOver, 0, 0);
   courtTex.needsUpdate = true;
 }
 
 function makeRacket(col) {
   const grp = new T.Group(), parts = new T.Group(); grp.add(parts);
-  const frameMat = new T.MeshPhysicalMaterial({ color: col, metalness: .2, roughness: .3, clearcoat: 1, clearcoatRoughness: .1, emissive: col, emissiveIntensity: .3 });
-  const darkMat = new T.MeshStandardMaterial({ color: 0x15181f, roughness: .55, metalness: .2 });
-  const strMat = new T.MeshStandardMaterial({ color: 0xf3f2ea, roughness: .45, metalness: .05, emissive: 0xffffff, emissiveIntensity: .05 });
-  const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parts.add(m); return m; };
+  const frameMat = new T.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: .3 });
+  const darkMat = new T.MeshLambertMaterial({ color: 0x15181f });
+  const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); parts.add(m); return m; };
   const ell = [];
-  for (let i = 0; i < 96; i++) { const t = i / 96 * Math.PI * 2; ell.push(new T.Vector3(HA * Math.cos(t), HB * Math.sin(t), 0)); }
-  add(new T.TubeGeometry(new T.CatmullRomCurve3(ell, true), 240, .085, 14, true), frameMat).scale.z = 1.6;
-  const inner = []; for (let i = 0; i < 96; i++) { const t = i / 96 * Math.PI * 2; inner.push(new T.Vector3((HA - .1) * Math.cos(t), (HB - .1) * Math.sin(t), 0)); }
-  add(new T.TubeGeometry(new T.CatmullRomCurve3(inner, true), 200, .022, 6, true), darkMat);
-  const bp = []; for (let i = 0; i <= 30; i++) { const t = Math.PI * (.7 + .6 * i / 30); bp.push(new T.Vector3((HA + .07) * Math.cos(t), (HB + .07) * Math.sin(t), 0)); }
-  add(new T.TubeGeometry(new T.CatmullRomCurve3(bp), 60, .055, 8, false), darkMat).scale.z = 1.5;
-  for (let x = -HA + .17; x <= HA - .17; x += .135) {
-    const h = HB * Math.sqrt(Math.max(0, 1 - (x / (HA - .1)) ** 2)) - .1;
-    if (h > .05) add(new T.BoxGeometry(.017, h * 2, .017), strMat, x, 0, .006).castShadow = false;
-  }
-  for (let y = -HB + .15; y <= HB - .15; y += .125) {
-    const w = HA * Math.sqrt(Math.max(0, 1 - (y / (HB - .1)) ** 2)) - .12;
-    if (w > .05) add(new T.BoxGeometry(w * 2, .017, .017), strMat, 0, y, -.006).castShadow = false;
-  }
-  add(new T.BoxGeometry(.16, .12, .05), new T.MeshStandardMaterial({ color: col, roughness: .6 }), HA - .3, 0, 0);
+  for (let i = 0; i < 48; i++) { const t = i / 48 * Math.PI * 2; ell.push(new T.Vector3(HA * Math.cos(t), HB * Math.sin(t), 0)); }
+  add(new T.TubeGeometry(new T.CatmullRomCurve3(ell, true), 96, .085, 8, true), frameMat).scale.z = 1.6;
+  const bp = []; for (let i = 0; i <= 12; i++) { const t = Math.PI * (.7 + .6 * i / 12); bp.push(new T.Vector3((HA + .07) * Math.cos(t), (HB + .07) * Math.sin(t), 0)); }
+  add(new T.TubeGeometry(new T.CatmullRomCurve3(bp), 24, .055, 6, false), darkMat).scale.z = 1.5;
+  // all strings are one textured plane instead of ~70 separate meshes
+  const strTex = canvasTex(256, 192, (g, w, h) => {
+    g.save(); g.beginPath(); g.ellipse(w / 2, h / 2, w / 2 - 2, h / 2 - 2, 0, 0, Math.PI * 2); g.clip();
+    g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(246,245,236,.95)'; g.lineWidth = 2.2;
+    for (let x = 9; x < w; x += 13) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 8; y < h; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.restore();
+  });
+  add(new T.PlaneGeometry((HA - .08) * 2, (HB - .08) * 2), new T.MeshBasicMaterial({ map: strTex, transparent: true, side: T.DoubleSide, depthWrite: false }));
+  add(new T.BoxGeometry(.16, .12, .05), darkMat, HA - .3, 0, 0);
   for (const s of [1, -1]) {
     const c = new T.QuadraticBezierCurve3(new T.Vector3(HA * Math.cos(.55), s * HB * Math.sin(.55), 0), new T.Vector3(HA + .22, s * .2, 0), new T.Vector3(HA + .62, s * .05, 0));
-    add(new T.TubeGeometry(c, 30, .07, 10, false), frameMat).scale.z = 1.3;
+    add(new T.TubeGeometry(c, 12, .07, 6, false), frameMat).scale.z = 1.3;
   }
-  const gripTex = canvasTex(64, 256, (g, w, h) => {
+  const gripTex = canvasTex(32, 128, (g, w, h) => {
     g.fillStyle = '#ecebe6'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(40,40,40,.35)'; g.lineWidth = 3;
-    for (let y = -64; y < h + 64; y += 18) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 26); g.stroke(); }
+    g.strokeStyle = 'rgba(40,40,40,.35)'; g.lineWidth = 2;
+    for (let y = -32; y < h + 32; y += 10) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + 14); g.stroke(); }
   });
-  const grip = add(new T.CylinderGeometry(.12, .125, 1.3, 8), new T.MeshStandardMaterial({ map: gripTex, roughness: .85 }), HA + 1.3, 0, 0);
-  grip.rotation.z = -Math.PI / 2;
+  add(new T.CylinderGeometry(.12, .125, 1.3, 8), new T.MeshLambertMaterial({ map: gripTex }), HA + 1.3, 0, 0).rotation.z = -Math.PI / 2;
   add(new T.CylinderGeometry(.13, .12, .16, 8), frameMat, HA + .65, 0, 0).rotation.z = -Math.PI / 2;
   add(new T.CylinderGeometry(.145, .145, .08, 8), frameMat, HA + 1.98, 0, 0).rotation.z = -Math.PI / 2;
-  return { grp, frameMat };
+  const shadow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false, opacity: .45 }));
+  shadow.rotation.x = -Math.PI / 2; shadow.scale.set(HB * 2.2, HA * 2.6, 1); scene.add(shadow);
+  return { grp, frameMat, shadow };
 }
 
-const coneVS = `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-void main(){ vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`;
-const coneFS = `uniform vec3 uCol; uniform float uI; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-void main(){ float e=pow(abs(dot(vN,vV)),1.8); float a=pow(vUv.y,1.6)*e*uI; gl_FragColor=vec4(uCol*a,a); }`;
-
+let SHADOW_TEX;
 function initGL() {
   if (!T) throw new Error('three');
-  R = new T.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-  R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .9;
-  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  R = new T.WebGLRenderer({ canvas: $('gl'), antialias: !coarse, alpha: true, powerPreference: 'high-performance' });
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, coarse ? 1.5 : 1.25));
+  R.outputEncoding = T.sRGBEncoding;
   scene = new T.Scene();
   cam = new T.PerspectiveCamera(30, 1, .5, 300);
+  SHADOW_TEX = radialTex([[0, 'rgba(0,0,0,.9)'], [.5, 'rgba(0,0,0,.4)'], [1, 'rgba(0,0,0,0)']]);
 
-  hemi = new T.HemisphereLight(0xa9c3ff, 0x0a1022, .45); scene.add(hemi);
-  const sun = new T.DirectionalLight(0xeef3ff, .45); sun.position.set(-6, 22, 8); scene.add(sun);
-  // four floodlights; each has a visible light shaft
-  const mkSpot = (x, z, castShadow) => {
-    const s = new T.SpotLight(0xfff4e2, .95, 70, .62, .75, 1.2); s.position.set(x, 18, z); s.target.position.set(x * .25, 0, z * .2);
-    s.castShadow = castShadow; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.0004; s.shadow.radius = 3; s.shadow.camera.near = 5; s.shadow.camera.far = 60;
-    s.userData = { side: x < 0 ? 'P' : 'O', k: 1 };
-    scene.add(s, s.target); spots.push(s);
-    const dir = s.position.clone().sub(s.target.position), len = dir.length();
-    const cone = new T.Mesh(new T.CylinderGeometry(.3, 7.5, len, 48, 1, true), new T.ShaderMaterial({
-      uniforms: { uCol: { value: new T.Color(0xfff0d2) }, uI: { value: 0 } }, vertexShader: coneVS, fragmentShader: coneFS,
-      transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
-    cone.position.copy(s.target.position).addScaledVector(dir, .5);
-    cone.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
-    scene.add(cone); cones.push(cone);
-  };
-  mkSpot(-15, -10, true); mkSpot(15, 10, false); mkSpot(15, -10, false); mkSpot(-15, 10, false);
+  hemi = new T.HemisphereLight(0xc4d6ff, 0x101830, 1.1); scene.add(hemi);
+  const sun = new T.DirectionalLight(0xfff2dc, .9); sun.position.set(-6, 22, 8); scene.add(sun);
 
   const cc = document.createElement('canvas'); cc.width = CW; cc.height = CH; courtCtx = cc.getContext('2d');
-  courtTex = new T.CanvasTexture(cc); courtTex.encoding = T.sRGBEncoding; courtTex.anisotropy = R.capabilities.getMaxAnisotropy();
-  courtMat = new T.MeshStandardMaterial({ map: courtTex, emissive: 0xffffff, emissiveMap: courtTex, emissiveIntensity: .1, transparent: true, roughness: .92, metalness: 0 });
+  courtTex = new T.CanvasTexture(cc); courtTex.encoding = T.sRGBEncoding; courtTex.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy());
+  courtMat = new T.MeshBasicMaterial({ map: courtTex, transparent: true, color: 0xe0e0e0 });
   const court = new T.Mesh(new T.PlaneGeometry(30, 16), courtMat);
-  court.rotation.x = -Math.PI / 2; court.receiveShadow = true; scene.add(court);
+  court.rotation.x = -Math.PI / 2; scene.add(court);
 
-  const netTex = canvasTex(1024, 96, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(10,14,22,.85)'; g.lineWidth = 1.6;
-    for (let x = 0; x <= w; x += 7) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    for (let y = 0; y <= h; y += 7) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  const netTex = canvasTex(512, 48, (g, w, h) => {
+    g.strokeStyle = 'rgba(10,14,22,.85)'; g.lineWidth = 1.2;
+    for (let x = 0; x <= w; x += 5) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y <= h; y += 5) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   });
-  const net = new T.Mesh(new T.PlaneGeometry(12.6, .88), new T.MeshStandardMaterial({ map: netTex, transparent: true, side: T.DoubleSide, roughness: 1, alphaTest: .05 }));
+  const net = new T.Mesh(new T.PlaneGeometry(12.6, .88), new T.MeshBasicMaterial({ map: netTex, transparent: true, side: T.DoubleSide, alphaTest: .05 }));
   net.rotation.y = Math.PI / 2; net.position.set(0, .44, 0); scene.add(net);
-  const tape = new T.Mesh(new T.BoxGeometry(.07, .08, 12.6), new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .25, roughness: .5 }));
-  tape.position.set(0, .9, 0); tape.castShadow = true; scene.add(tape);
-  const strap = new T.Mesh(new T.BoxGeometry(.05, .86, .08), tape.material); strap.position.set(0, .45, 0); scene.add(strap);
-  const postMat = new T.MeshStandardMaterial({ color: 0x1d2a44, metalness: .7, roughness: .35 });
-  for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(.07, .07, 1.05, 16), postMat); p.position.set(0, .52, s * 6.35); p.castShadow = true; scene.add(p); }
+  const white = new T.MeshBasicMaterial({ color: 0xf4f6fb });
+  const tape = new T.Mesh(new T.BoxGeometry(.07, .08, 12.6), white); tape.position.set(0, .9, 0); scene.add(tape);
+  const strap = new T.Mesh(new T.BoxGeometry(.05, .86, .08), white); strap.position.set(0, .45, 0); scene.add(strap);
+  const postMat = new T.MeshLambertMaterial({ color: 0x1d2a44 });
+  for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(.07, .07, 1.05, 10), postMat); p.position.set(0, .52, s * 6.35); scene.add(p); }
+  const netShade = new T.Mesh(new T.PlaneGeometry(.5, 12.6), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22, depthWrite: false }));
+  netShade.rotation.x = -Math.PI / 2; netShade.position.set(.35, .01, 0); scene.add(netShade);
 
   rP = makeRacket(0xc8ea12); rO = makeRacket(0xff3d24);
   scene.add(rP.grp, rO.grp);
-  lP = new T.PointLight(0xdcf542, .9, 7, 2); lO = new T.PointLight(0xff6b57, .9, 7, 2); scene.add(lP, lO);
 
   // ball: squash group (world axes) > stretch group (aligned to travel) > spinning mesh
-  const felt = canvasTex(512, 256, (g, w, h) => {
+  const felt = canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#d4ec34'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,200,.25)' : 'rgba(120,140,0,.2)'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
-    g.strokeStyle = '#f6f8ef'; g.lineWidth = 9; g.beginPath();
+    for (let i = 0; i < 1500; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,200,.25)' : 'rgba(120,140,0,.2)'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+    g.strokeStyle = '#f6f8ef'; g.lineWidth = 5; g.beginPath();
     for (let x = 0; x <= w; x += 4) { const y = h / 2 + Math.sin(x / w * Math.PI * 4) * h * .28; x ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.stroke();
   });
   ballS = new T.Group(); ballV = new T.Group(); ballS.add(ballV); scene.add(ballS);
-  ballM = new T.Mesh(new T.SphereGeometry(BR, 32, 20), new T.MeshStandardMaterial({ map: felt, roughness: .95, emissive: 0xdcf542, emissiveIntensity: .25 }));
-  ballM.castShadow = true; ballV.add(ballM);
-  bL = new T.PointLight(0xe6ff6a, .5, 5, 2); scene.add(bL);
+  ballM = new T.Mesh(new T.SphereGeometry(BR, 20, 14), new T.MeshLambertMaterial({ map: felt, emissive: 0xdcf542, emissiveIntensity: .3 }));
+  ballV.add(ballM);
   const gt = radialTex([[0, 'rgba(255,255,255,1)'], [.25, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,0)']]);
   ballGlow = new T.Sprite(new T.SpriteMaterial({ map: gt, color: 0xdcf542, blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: .7 }));
-  ballGlow.scale.set(BR * 7, BR * 7, 1); scene.add(ballGlow);
-  ballShadow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: radialTex([[0, 'rgba(0,0,0,.9)'], [.5, 'rgba(0,0,0,.4)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false }));
+  ballGlow.scale.set(BR * 6, BR * 6, 1); scene.add(ballGlow);
+  ballShadow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false }));
   ballShadow.rotation.x = -Math.PI / 2; scene.add(ballShadow);
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 14; i++) {
     const s = new T.Sprite(new T.SpriteMaterial({ map: gt, color: 0xdcf542, blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
-    scene.add(s); trail.push(s);
+    s.visible = false; scene.add(s); trail.push(s);
   }
-  for (let i = 0; i < 10; i++) {
-    const m = new T.Mesh(new T.RingGeometry(.86, 1, 64), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+  for (let i = 0; i < 6; i++) {
+    const m = new T.Mesh(new T.RingGeometry(.86, 1, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.visible = false; m.userData = { t: 1, life: .5, size: 1 }; scene.add(m); ringPool.push(m);
   }
-  const N = 400, pos = new Float32Array(N * 3), colr = new Float32Array(N * 3);
+  const N = 120, pos = new Float32Array(N * 3), colr = new Float32Array(N * 3);
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(colr, 3));
   pts = new T.Points(geo, new T.PointsMaterial({ size: .16, map: gt, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
   pts.frustumCulled = false; scene.add(pts);
   for (let i = 0; i < N; i++) { ptsData.push({ life: 0, t: 1, p: new T.Vector3(), v: new T.Vector3(), c: new T.Color() }); pos[i * 3 + 1] = -99; }
-  // dust drifting through the floodlight beams
-  const DN = 220, dpos = new Float32Array(DN * 3), dg = new T.BufferGeometry();
-  for (let i = 0; i < DN; i++) { dustData.push({ x: rnd(-15, 15), y: rnd(.4, 9), z: rnd(-8, 8), ph: rnd(0, 6.28), sp: rnd(.1, .35) }); }
-  dg.setAttribute('position', new T.BufferAttribute(dpos, 3));
-  dust = new T.Points(dg, new T.PointsMaterial({ size: .07, map: gt, color: 0xfff1d6, transparent: true, opacity: .5, blending: T.AdditiveBlending, depthWrite: false }));
-  dust.frustumCulled = false; scene.add(dust);
 }
 
 function fitCamera() {
@@ -531,7 +525,7 @@ function fitCamera() {
   const el = (V ? 56 : 64) * Math.PI / 180;
   const corners = [];
   for (const a of [-1.6, L + 1.6]) for (const b of [-6, 6]) for (const y of [0, 1.5]) corners.push(W3(a, b, y));
-  const lim = V ? [.98, .8, -.9] : [.98, .8, -.9];
+  const lim = [.98, .8, -.9];
   let d = 10;
   for (; d < 200; d += .1) {
     if (V) cam.position.set(-d * Math.cos(el), d * Math.sin(el), 0); else cam.position.set(0, d * Math.sin(el), d * Math.cos(el));
@@ -540,6 +534,7 @@ function fitCamera() {
   }
   camBase.copy(cam.position);
   paintCourt();
+  needDraw = true;
 }
 
 // ---------- effects ----------
@@ -634,7 +629,8 @@ function ballZ(p) {
 function point(who) {
   G.state = 'point'; G.t = 0; G.last = who;
   G.longest = Math.max(G.longest, G.rally);
-  if (who === 'P') { G.sP++; G.popP = 1; } else { G.sO++; G.popO = 1; }
+  if (who === 'P') G.sP++; else G.sO++;
+  paintCourt();
   flash(who === 'P' ? 'rgba(220,245,66,.9)' : 'rgba(255,107,87,.9)', .12);
   play('point');
   hud();
@@ -705,7 +701,6 @@ function springPad(pad, isP, dt) {
 function step(dt) {
   G.t += dt;
   G.pulse = Math.max(0, G.pulse - dt * 1.5);
-  if (G.popP || G.popO) { G.popP = Math.max(0, G.popP - dt * 1.5); G.popO = Math.max(0, G.popO - dt * 1.5); G.repaint = true; }
   if (G.mode !== 'play') return;
   if (G.state === 'reveal') { if (G.t > 3) afterReveal(); return; }
   movePlayer(dt);
@@ -753,6 +748,7 @@ function step(dt) {
 
 // ---------- render ----------
 const m4 = new T.Matrix4(), vX = new T.Vector3(), vY = new T.Vector3(), vZ = new T.Vector3(), X1 = new T.Vector3(1, 0, 0), dirV = new T.Vector3();
+let needDraw = true;
 function placeRacket(r, pad, aPos, isP, t) {
   const back = isP ? -1 : 1, s = pad.s;
   const th = clamp(.85 - .5 * s + Math.sin(t * 70) * .07 * pad.vib, -.45, 1.45);
@@ -761,39 +757,28 @@ function placeRacket(r, pad, aPos, isP, t) {
   vY.set(back * Math.sin(th), Math.cos(th), 0);
   vZ.crossVectors(vX, vY).normalize(); vY.crossVectors(vZ, vX).normalize();
   m4.makeBasis(vX, vY, vZ); r.grp.quaternion.setFromRotationMatrix(m4);
-  const breathe = 0;
-  r.grp.position.copy(W3(aPos - back * .2 * s, pad.b, HB * Math.cos(th) + .14 + .1 * Math.max(0, s) + breathe));
+  const a = aPos - back * .2 * s;
+  r.grp.position.set(a - NET, HB * Math.cos(th) + .14 + .1 * Math.max(0, s), pad.b);
+  r.shadow.position.set(a - NET + back * .35, .012, pad.b);
   r.frameMat.emissiveIntensity = .3 + pad.vib * .9;
 }
-// fixed camera: the court never moves
-function updateCamera() {
-  cam.position.copy(camBase); cam.lookAt(0, 0, 0);
-  if (cam.fov !== fovBase) { cam.fov = fovBase; cam.updateProjectionMatrix(); }
-}
-let lastPaint = 0, lastR = 0;
-function render(now) {
-  const t = now / 1000, dt = Math.min(.05, (now - (lastR || now)) / 1000); lastR = now;
+function render(now, dt) {
+  // nothing to draw while a photo or menu covers the court
+  if (document.body.classList.contains('lit') && !needDraw) return;
+  needDraw = false;
+  const t = now / 1000;
   const inPlay = G.mode === 'play' && G.state !== 'reveal';
   placeRacket(rP, P, PA, true, t); placeRacket(rO, O, OA, false, t);
-  lP.position.copy(W3(PA + 1.2, P.b, 1.6)); lO.position.copy(W3(OA - 1.2, O.b, 1.6));
-  // lights: staggered floodlight strike-up, winner's half lit on a point, warmer as a rally heats up
+  // floodlights warming up, a touch brighter as a rally heats up
   const lt = (now - G.lightStart) / 1000, heat = Math.min(1, G.rally / 12);
-  const lightF = RM ? 1 : clamp(lt / 1.6, 0, 1);
-  spots.forEach((s, i) => {
-    const ti = .35 + .28 * i;
-    const f = RM || lt > ti + .4 ? 1 : lt < ti ? 0 : ((lt - ti) / .4) * (Math.random() < .45 ? .2 : 1);
-    const side = G.state === 'point' || G.state === 'reveal' ? (s.userData.side === G.last ? 1.7 : .35) : 1;
-    s.userData.k += (side - s.userData.k) * (1 - Math.exp(-dt * 6));
-    s.intensity = (.95 + G.pulse * 1.1 + heat * .15) * f * s.userData.k;
-    s.color.setRGB(1, .956 - heat * .05, .886 - heat * .12);
-    cones[i].material.uniforms.uI.value = .075 * f * s.userData.k * (1 + G.pulse * .8);
-  });
-  hemi.intensity = .45 * (.3 + .7 * lightF);
-  courtMat.emissiveIntensity = (.1 + heat * .1 + G.pulse * .08) * (.4 + .6 * lightF);
-  lP.intensity = (.6 + P.vib * 2.2) * lightF; lO.intensity = (.6 + O.vib * 2.2) * lightF;
-  // ball: stretch along travel, squash on bounce and contact, spin, contact shadow, own light
+  const lightF = RM ? 1 : clamp(lt / 1.2, 0, 1);
+  const flick = lightF < 1 && Math.random() < .3 ? .6 : 1;
+  const c = (.35 + .53 * lightF * flick) + heat * .06 + G.pulse * .08;
+  courtMat.color.setRGB(c, c, c * (1 - heat * .05));
+  hemi.intensity = 1.1 * (.4 + .6 * lightF);
+  // ball: stretch along travel, squash on bounce and contact, spin, contact shadow
   const by = ballY(), moving = G.state === 'rally' || G.state === 'point';
-  ballS.position.copy(W3(ball.a, ball.b, by));
+  ballS.position.set(ball.a - NET, by, ball.b);
   const sp = Math.hypot(ball.va, ball.vb);
   if (moving) {
     const p = (ball.a - ball.from) / (ball.to - ball.from), vy = (ballZ(p + .01) - ballZ(p)) / .01 * (ball.va / (ball.to - ball.from)) * .9;
@@ -806,20 +791,18 @@ function render(now) {
   const fB = tb < 0 ? 1 : tb < .6 ? Math.exp(-tb * 12) * Math.cos(tb * 30) : 0;
   const fH = th < 0 ? 1 : th < .6 ? Math.exp(-th * 11) * Math.cos(th * 26) : 0;
   ballS.scale.set((1 - .34 * fH) * (1 + .18 * fB), (1 - .36 * fB) * (1 + .16 * fH), (1 + .18 * fB) * (1 + .16 * fH));
-  ballGlow.position.copy(ballS.position); ballGlow.material.opacity = .45 + Math.min(.5, sp / 60) + G.pulse * .4 + G.bflash * .4;
-  ballShadow.position.copy(W3(ball.a, ball.b, .015));
-  const ss = BR * 3 * (1 + by * .22); ballShadow.scale.set(ss, ss, 1); ballShadow.material.opacity = .55 * Math.max(.15, 1 - by / 3.5) * lightF;
   G.bflash = Math.max(0, G.bflash - dt * 4);
-  bL.position.copy(ballS.position); bL.position.y += .35; bL.intensity = (.45 + G.bflash * 3) * lightF;
-  const fast = clamp((sp - 12) / 16, 0, 1);
-  const n = trail.length, showTrail = !RM && moving;
+  ballGlow.position.copy(ballS.position); ballGlow.material.opacity = .45 + Math.min(.5, sp / 60) + G.pulse * .4 + G.bflash * .4;
+  ballShadow.position.set(ball.a - NET, .015, ball.b);
+  const ss = BR * 3 * (1 + by * .22); ballShadow.scale.set(ss, ss, 1); ballShadow.material.opacity = .55 * Math.max(.15, 1 - by / 3.5);
+  const fast = clamp((sp - 12) / 16, 0, 1), n = trail.length, showTrail = !RM && moving;
   for (let i = 0; i < n; i++) {
-    const s = trail[i], h = hist[hist.length - 1 - i * 2];
-    if (!showTrail || !h) { s.material.opacity = 0; continue; }
+    const s = trail[i], h = hist[hist.length - 1 - i * 5];
+    if (!showTrail || !h) { s.visible = false; continue; }
     const f = 1 - i / n;
-    s.position.copy(W3(h[0], h[1], h[2]));
-    const sz = BR * (1.2 + fast * 1.4) * f; s.scale.set(sz * 2, sz * 2, 1);
-    s.material.opacity = f * (.22 + fast * .4);
+    s.visible = true; s.position.set(h[0] - NET, h[2], h[1]);
+    const sz = BR * (1.3 + fast * 1.3) * f; s.scale.set(sz * 2, sz * 2, 1);
+    s.material.opacity = f * (.25 + fast * .4);
   }
   ballS.visible = ballGlow.visible = ballShadow.visible = inPlay;
   for (const m of ringPool) {
@@ -827,24 +810,21 @@ function render(now) {
     u.t = Math.min(1, u.t + dt / u.life);
     const e = 1 - Math.pow(1 - u.t, 3), s = .3 + e * u.size; m.scale.set(s, s, s); m.material.opacity = (1 - u.t) * .9; m.visible = u.t < 1;
   }
+  let live = false;
   const pos = pts.geometry.attributes.position.array, col = pts.geometry.attributes.color.array;
-  ptsData.forEach((q, i) => {
-    if (q.t >= 1) { pos[i * 3 + 1] = -99; return; }
+  for (let i = 0; i < ptsData.length; i++) {
+    const q = ptsData[i];
+    if (q.t >= 1) { pos[i * 3 + 1] = -99; continue; }
+    live = true;
     q.t = Math.min(1, q.t + dt / q.life);
     q.v.y -= 9.8 * dt; q.p.addScaledVector(q.v, dt);
     if (q.p.y < .02) { q.p.y = .02; q.v.y *= -.3; q.v.x *= .7; q.v.z *= .7; }
     pos[i * 3] = q.p.x; pos[i * 3 + 1] = q.p.y; pos[i * 3 + 2] = q.p.z;
     const f = 1 - q.t; col[i * 3] = q.c.r * f; col[i * 3 + 1] = q.c.g * f; col[i * 3 + 2] = q.c.b * f;
-  });
-  pts.geometry.attributes.position.needsUpdate = true; pts.geometry.attributes.color.needsUpdate = true;
-  const dp = dust.geometry.attributes.position.array;
-  dustData.forEach((d, i) => {
-    if (!RM) { d.x += d.sp * dt * .4; d.y += Math.sin(t * d.sp + d.ph) * dt * .08; if (d.x > 15) d.x = -15; }
-    dp[i * 3] = d.x + Math.sin(t * .3 + d.ph) * .3; dp[i * 3 + 1] = d.y; dp[i * 3 + 2] = d.z + Math.cos(t * .25 + d.ph) * .3;
-  });
-  dust.geometry.attributes.position.needsUpdate = true; dust.material.opacity = .45 * lightF;
-  updateCamera();
-  if (G.repaint && now - lastPaint > 50) { paintCourt(); lastPaint = now; G.repaint = false; }
+  }
+  if (live || pts.userData.live) { pts.geometry.attributes.position.needsUpdate = true; pts.geometry.attributes.color.needsUpdate = true; }
+  pts.userData.live = live;
+  cam.position.copy(camBase); cam.lookAt(0, 0, 0);
   R.render(scene, cam);
 }
 
@@ -861,7 +841,6 @@ function hud() {
   else if (G.state === 'rally' && G.rally > 0) { t = `Rally ${G.rally}`; hot = G.rally >= 6; }
   if (m.textContent !== t) { m.textContent = t; if (hot) { m.classList.remove('hot'); void m.offsetWidth; } }
   m.classList.toggle('hot', hot);
-  G.repaint = true;
   setTension();
 }
 function loadRec() { try { return JSON.parse(localStorage.getItem('nm.rec')) || {}; } catch (e) { return {}; } }
@@ -878,7 +857,7 @@ function showTitle() {
 }
 function startMatch() {
   audio();
-  Object.assign(G, { mode: 'play', sP: 0, sO: 0, longest: 0, hits: 0, top: 0, paused: false, popP: 0, popO: 0, pulse: 0, lightStart: performance.now() });
+  Object.assign(G, { mode: 'play', sP: 0, sO: 0, longest: 0, hits: 0, top: 0, paused: false, pulse: 0, lightStart: performance.now() });
   shownP = shownO = 0;
   Object.assign(P, mkPad()); Object.assign(O, mkPad());
   ['title', 'pz', 'end', 'rev'].forEach(id => $(id).hidden = true);
@@ -971,7 +950,7 @@ function frame(now) {
   if (!G.paused) {
     acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; }
   }
-  render(now);
+  render(now, dt);
   requestAnimationFrame(frame);
 }
 function start(data) {
