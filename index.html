@@ -28,7 +28,11 @@ p{margin:0}
 .kb{position:absolute;inset:-6%;opacity:0;transition:opacity 1.1s ease}
 .kb.on{opacity:1}
 body.lit .kb.on{animation:kb 26s ease-in-out infinite alternate}
-.ph{position:absolute;inset:0;background:center/cover no-repeat;filter:grayscale(1) contrast(1.25) brightness(.62);transition:filter .9s ease}
+.ph{position:absolute;inset:0;background:center/cover no-repeat;filter:grayscale(.4) contrast(1.1) brightness(.95) blur(18px);transition:filter .9s ease}
+/* frosted glass over the blurred photo while playing: a soft sheen and a light edge */
+#glass{position:fixed;inset:0;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:opacity .9s}
+body.lit #glass{opacity:0}
+#ink{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:5;pointer-events:none;visibility:hidden;transition:opacity .6s}
 @keyframes kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.1) translate(-2%,-1.5%)}}
 #tone{position:fixed;inset:0;background:linear-gradient(155deg,#2453c9 0%,#0b2a78 45%,#041033 100%);mix-blend-mode:multiply;transition:opacity .9s ease}
 #flood{position:fixed;inset:0;background:radial-gradient(60% 50% at 12% 0%,rgba(190,215,255,.28),transparent 70%),radial-gradient(55% 45% at 92% 4%,rgba(220,245,66,.12),transparent 70%);mix-blend-mode:screen;transition:opacity .9s}
@@ -54,7 +58,7 @@ button.go{background:var(--ball);color:#0d1503;border-color:transparent;font-wei
 button.go:hover{background:#ecff7c}
 @keyframes beckon{0%,60%,100%{box-shadow:0 0 0 0 rgba(220,245,66,.5)}85%{box-shadow:0 0 0 14px rgba(220,245,66,0)}}
 .scr{position:fixed;inset:0;z-index:6;display:grid;align-items:end;padding:max(28px,env(safe-area-inset-top)) max(24px,5vw) max(32px,env(safe-area-inset-bottom))}
-.scr[hidden],#hud[hidden],#rev[hidden],#msg[hidden]{display:none}
+#title[hidden],.scr[hidden],#hud[hidden],#rev[hidden],#msg[hidden]{display:none}
 .card{width:min(640px,100%);display:grid;gap:20px;justify-items:start}
 .scr .card>*{animation:rise .8s var(--out) both}
 .scr .card>:nth-child(2){animation-delay:.07s}.scr .card>:nth-child(3){animation-delay:.14s}.scr .card>:nth-child(4){animation-delay:.21s}
@@ -63,17 +67,37 @@ button.go:hover{background:#ecff7c}
 @keyframes rise{from{opacity:0;transform:translateY(30px)}}
 @keyframes drop{0%{opacity:0;transform:translateY(-40px) scale(.96,1.12)}55%{opacity:1;transform:translateY(4px) scale(1.04,.94)}100%{transform:none}}
 .eyebrow{font-weight:600;font-size:15px;color:var(--ball)}
-#title h1{font-size:clamp(76px,min(17vw,19vh),200px);text-transform:uppercase}
-#title h1 span{color:var(--ball)}
 .lead{font-size:18px;max-width:40ch;color:#dfe6f1}
 .small{font-size:14px;color:var(--dim)}
-.seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.seg label{position:relative;cursor:pointer;border-radius:999px;min-height:42px;padding:0 20px;display:grid;place-items:center;font-weight:600;color:var(--dim);transition:transform .25s var(--spring),background .2s,color .2s}
-.seg label:active{transform:scale(1.06,.9)}
-.seg input{position:absolute;opacity:0;pointer-events:none}
-.seg label:has(input:checked){background:var(--ink);color:#07122a}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.keys{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;color:var(--dim)}
+
+/* title: a poster. The name stands on a chalk baseline; everything you need sits below it, spaced out */
+#title{display:grid;grid-template-rows:auto 1fr auto auto auto auto;align-items:stretch;padding:max(24px,env(safe-area-inset-top)) max(24px,5vw) max(22px,env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:20px}
+.mark{font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.06em}
+.ttl{grid-row:3;font-size:min(17.4vw,36vh);text-transform:uppercase;white-space:nowrap;overflow:hidden;padding-top:.06em;margin-bottom:-.04em}
+.ttl span{display:inline-block}
+.chalk{grid-row:4;height:4px;background:#f3f6fb;border-radius:2px;box-shadow:0 0 14px rgba(210,230,255,.55);transform-origin:left}
+.base{grid-row:5;display:grid;grid-template-columns:minmax(0,1.1fr) auto auto;gap:24px 6vw;align-items:center;padding-top:clamp(20px,4vh,40px)}
+.base .lead{font-size:17px;max-width:34ch}
+.lvl{display:grid;gap:6px}
+.seg{display:flex;gap:22px}
+.seg label{position:relative;cursor:pointer;min-height:44px;display:grid;place-items:center;font-weight:600;font-size:17px;color:var(--dim);transition:color .2s}
+.seg label::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:3px;border-radius:2px;background:var(--ball);transform:scaleX(0);transition:transform .35s var(--out)}
+.seg label:hover{color:var(--ink)}
+.seg label:has(input:checked){color:var(--ink)}
+.seg label:has(input:checked)::after{transform:none}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.keys{grid-row:6;font-size:14px;color:var(--dim);padding-top:clamp(18px,4vh,36px);margin:0}
+#title .chalk{animation:draw 1s var(--out) both .1s}
+#title .ttl span{animation:stand 1s var(--out) both .45s}
+#title .ttl span+span{animation-delay:.55s}
+#title .top,#title .base,#title .keys{animation:fade .8s ease both 1s}
+@keyframes draw{from{transform:scaleX(0)}}
+@keyframes stand{from{transform:translateY(105%)}}
+@keyframes fade{from{opacity:0}}
+@media (max-width:860px){.base{grid-template-columns:1fr auto}.base .lead{grid-column:1/-1}}
+@media (max-aspect-ratio:4/5){.ttl{font-size:min(34vw,24vh);white-space:normal}.ttl span{display:block}.base{grid-template-columns:1fr}.base .go{width:100%}}
 kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;color:var(--ink)}
 
 #hud{position:fixed;z-index:6;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(14px,3vw) 0;pointer-events:none}
@@ -121,7 +145,7 @@ kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-b
 #pz h2{font-size:80px;text-transform:uppercase}
 #err{position:fixed;inset:auto 0 40%;text-align:center;z-index:7;padding:0 20px}
 @media (max-height:620px){.card{gap:12px}.lead{font-size:16px}}
-@media (prefers-reduced-motion:reduce){.kb.on,#grain,button.go{animation:none}.scr .card>*,#rev.in .card>*,#revS .up,.tag.pop,.tag.pop b,#msg.hot{animation:none}button,button:hover,button:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.kb.on,#grain,button.go,#title *{animation:none!important}.scr .card>*,#rev.in .card>*,#revS .up,.tag.pop,.tag.pop b,#msg.hot{animation:none}button,button:hover,button:active{transform:none}}
 </style>
 </head>
 <body class="lit">
@@ -129,9 +153,9 @@ kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-b
   <div class="kb"><div class="ph"></div></div>
   <div class="kb"><div class="ph"></div></div>
 </div>
-<div id="tone"></div><div id="flood"></div><div id="vig"></div>
+<div id="tone"></div><div id="flood"></div><div id="glass"></div><div id="vig"></div>
 <canvas id="gl" aria-label="3D tennis court"></canvas>
-<div id="vig2"></div><div id="flash"></div><div id="grain"></div>
+<div id="vig2"></div><div id="flash"></div><canvas id="ink" aria-hidden="true"></canvas><div id="grain"></div>
 
 <header id="hud" hidden>
   <button id="pauseB" aria-label="Pause"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
@@ -144,18 +168,22 @@ kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-b
 <p id="msg" hidden></p>
 
 <section id="title" class="scr">
-  <div class="card">
-    <p class="eyebrow">A night tennis game by ZFR</p>
-    <h1>After<br><span>Hours</span></h1>
-    <p class="lead">One match under the lights. First to 7 points, win by 2. Every point you play lights up the court.</p>
-    <div class="seg" role="radiogroup" aria-label="Difficulty">
-      <label><input type="radio" name="diff" id="d-easy" value="easy">Easy</label>
-      <label><input type="radio" name="diff" id="d-normal" value="normal" checked>Normal</label>
-      <label><input type="radio" name="diff" id="d-hard" value="hard">Hard</label>
+  <div class="top"><span class="mark">ZFR</span><span class="small" id="rec"></span></div>
+  <h1 class="ttl"><span>After</span> <span>Hours</span></h1>
+  <div class="chalk" aria-hidden="true"></div>
+  <div class="base">
+    <p class="lead">A night tennis game. One match under the floodlights, first to 7 points, win by 2.</p>
+    <div class="lvl">
+      <span class="small" id="lvlL">Opponent</span>
+      <div class="seg" role="radiogroup" aria-labelledby="lvlL">
+        <label><input type="radio" name="diff" id="d-easy" value="easy">Easy</label>
+        <label><input type="radio" name="diff" id="d-normal" value="normal" checked>Normal</label>
+        <label><input type="radio" name="diff" id="d-hard" value="hard">Hard</label>
+      </div>
     </div>
-    <div class="row"><button class="go" id="playB">Play match</button><span class="small" id="rec"></span></div>
-    <div class="keys"><span>Move: mouse, drag or arrow keys</span><span>Serve: click, tap or <kbd>Space</kbd></span><span>Pause: <kbd>Esc</kbd></span></div>
+    <button class="go" id="playB">Play match</button>
   </div>
+  <p class="keys">Move with the mouse, a finger or the arrow keys. Serve with a click, a tap or <kbd>Space</kbd>. <kbd>Esc</kbd> pauses.</p>
 </section>
 
 <section id="rev" hidden>
@@ -364,11 +392,10 @@ function paintBase() {
   const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; };
   baseUnder = mk(); baseOver = mk();
   let g = baseUnder.getContext('2d');
-  g.save(); g.translate(CW / 2, CH / 2); g.scale(1, CH / CW);
-  let gr = g.createRadialGradient(0, 0, 0, 0, 0, CW / 2);
-  gr.addColorStop(0, 'rgba(6,18,52,.7)'); gr.addColorStop(.6, 'rgba(6,18,52,.4)'); gr.addColorStop(1, 'rgba(6,18,52,0)');
-  g.fillStyle = gr; g.fillRect(-CW / 2, -CW / 2, CW, CW); g.restore();
-  gr = g.createLinearGradient(px(0), 0, px(L), 0);
+  // a soft shadow under the court so it sits on the glass
+  g.save(); g.shadowColor = 'rgba(0,4,16,.75)'; g.shadowBlur = .5 * kk; g.fillStyle = 'rgba(0,4,16,.45)';
+  g.fillRect(px(-.4), py(-HALF - .4), (L + .8) * kk, (2 * HALF + .8) * kk); g.restore();
+  let gr = g.createLinearGradient(px(0), 0, px(L), 0);
   gr.addColorStop(0, 'rgb(40,92,206)'); gr.addColorStop(.5, 'rgb(22,62,158)'); gr.addColorStop(1, 'rgb(40,92,206)');
   g.fillStyle = gr; g.fillRect(px(0), py(-HALF), L * kk, 2 * HALF * kk);
   g.fillStyle = 'rgba(2,10,34,.26)';
@@ -524,8 +551,9 @@ function fitCamera() {
   cam.aspect = w / h; cam.fov = fovBase = V ? 40 : 30; cam.updateProjectionMatrix();
   const el = (V ? 56 : 64) * Math.PI / 180;
   const corners = [];
-  for (const a of [-1.6, L + 1.6]) for (const b of [-6, 6]) for (const y of [0, 1.5]) corners.push(W3(a, b, y));
-  const lim = [.98, .8, -.9];
+  // the court fills the screen: only a thin margin for the rackets and the score tags
+  for (const a of [-.9, L + .9]) for (const b of [-5.75, 5.75]) for (const y of [0, 1.3]) corners.push(W3(a, b, y));
+  const lim = [1, .86, -.99];
   let d = 10;
   for (; d < 200; d += .1) {
     if (V) cam.position.set(-d * Math.cos(el), d * Math.sin(el), 0); else cam.position.set(0, d * Math.sin(el), d * Math.cos(el));
@@ -533,6 +561,7 @@ function fitCamera() {
     if (corners.every(c => { const p = c.clone().project(cam); return Math.abs(p.x) < lim[0] && p.y < lim[1] && p.y > lim[2]; })) break;
   }
   camBase.copy(cam.position);
+  inkSize();
   paintCourt();
   needDraw = true;
 }
@@ -557,6 +586,106 @@ function flash(col, k = .22) {
   void f.offsetWidth; f.style.transition = 'opacity .6s ease'; f.style.opacity = 0;
 }
 
+// ---------- ink transition: a photo floods the screen in ragged blotches from the bottom, then clears the same way ----------
+const INK_FRAG = `
+  uniform vec2 uRes; uniform float uP, uOut, uHas, uImgA, uSeed; uniform sampler2D uImg;
+  varying vec2 vUv;
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+  float noise(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f);
+    return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
+  float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int k = 0; k < 5; k++){ v += a*noise(p); p = p*2.03 + vec2(17.0, 9.0); a *= 0.5; } return v; }
+  void main(){
+    vec2 uv = vec2(vUv.x, 1.0 - vUv.y);                       // y down
+    float sa = uRes.x / uRes.y;
+    vec2 q = vec2(uv.x * sa, uv.y) + uSeed;
+    float big = fbm(q * 2.4 + 3.0), fine = fbm(q * 9.0 + 11.0);
+    float v = (1.0 - uv.y) * 0.95 + big * 0.55 + (fine - 0.5) * 0.22;   // the front climbs from the bottom
+    float T = uP * 1.78 - 0.12;
+    float ink = 1.0 - smoothstep(T - 0.004, T + 0.004, v);
+    float d = T - v;
+    float cover = mix(ink, 1.0 - ink, uOut);                  // arriving: the ink is the photo; leaving: the ink eats it
+    float dd = mix(d, -d, uOut);                              // > 0 inside the photo, 0 at the front
+    // photo, cover-fitted, darkened toward the bottom for the score
+    vec2 iv = vUv - 0.5; if (sa > uImgA) iv.y *= uImgA / sa; else iv.x *= sa / uImgA; iv += 0.5;
+    vec3 ph = mix(vec3(0.03, 0.07, 0.2), texture2D(uImg, iv).rgb, uHas);
+    ph *= mix(1.0, 0.22, smoothstep(0.35, 1.0, uv.y)) * 0.92;
+    const vec3 BLUE = vec3(0.13, 0.30, 0.78), LIME = vec3(0.863, 0.961, 0.259), LIME_HI = vec3(0.95, 1.0, 0.75);
+    float fade = smoothstep(0.0, 0.06, uP) * (1.0 - smoothstep(0.72, 0.98, uP));
+    vec3 body = mix(BLUE * 0.7, ph, smoothstep(0.0, 0.2, dd) * 0.85 + 0.15);
+    body = mix(body, LIME * 0.5 + BLUE * 0.3, max(0.0, fine - 0.5) * 0.45 * (1.0 - smoothstep(0.0, 0.25, dd)));
+    float lip = (1.0 - smoothstep(0.0, 0.03, dd)) * cover;
+    vec3 c = mix(ph, mix(body, LIME_HI, lip * 0.9), fade);
+    float mist = (1.0 - smoothstep(0.0, 0.2, -dd)) * step(dd, 0.0) * 0.34 * fade;
+    float halo = (1.0 - smoothstep(0.0, 0.035, -dd)) * step(dd, 0.0) * 0.28 * fade;
+    vec3 mc = BLUE * 0.55;
+    float a = max(cover, mist);
+    vec3 rgb = mix(mc, c, cover);
+    gl_FragColor = vec4(rgb * a + LIME * halo * (1.0 - a), a + halo * (1.0 - a));
+  }`;
+const INK = { R: null, scene: null, cam: null, u: null, mat: null, p: 0, from: 0, to: 0, t0: 0, dur: 1, out: 0, run: false, done: null, url: null, tex: {}, dirty: false };
+function initInk() {
+  const cv = $('ink');
+  INK.R = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, premultipliedAlpha: true });
+  INK.R.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25)); INK.R.setClearColor(0, 0);
+  INK.u = { uRes: { value: new T.Vector2(1, 1) }, uP: { value: 0 }, uOut: { value: 0 }, uHas: { value: 0 }, uImgA: { value: 1.5 }, uSeed: { value: 0 }, uImg: { value: null } };
+  INK.scene = new T.Scene(); INK.cam = new T.Camera();
+  INK.mat = new T.ShaderMaterial({ uniforms: INK.u, fragmentShader: INK_FRAG, transparent: true, depthTest: false, depthWrite: false,
+    blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }' });
+  INK.scene.add(new T.Mesh(new T.PlaneGeometry(2, 2), INK.mat));
+  inkSize();
+}
+function inkSize() { if (!INK.R) return; INK.R.setSize(innerWidth, innerHeight, false); INK.u.uRes.value.set(innerWidth, innerHeight); INK.dirty = true; }
+// keep at most a few photos on the GPU
+function inkTex(url) {
+  let t = INK.tex[url];
+  if (!t) {
+    for (const k of Object.keys(INK.tex)) if (k !== url && k !== INK.url && Object.keys(INK.tex).length > 2) { INK.tex[k].dispose(); delete INK.tex[k]; }
+    t = INK.tex[url] = new T.TextureLoader().load(url, tx => { tx.ok = true; if (INK.url === url) INK.dirty = true; });
+    t.minFilter = T.LinearFilter; t.generateMipmaps = false;
+  }
+  return t;
+}
+function inkPhoto(url) { INK.url = url; INK.u.uImg.value = inkTex(url); }
+// run the dissolve: dir 'in' covers the screen with the photo, 'out' clears it
+function ink(dir, url, dur, done) {
+  if (!INK.R) { done && done(); return; }
+  if (url) inkPhoto(url);
+  INK.out = dir === 'out' ? 1 : 0; INK.from = 0; INK.to = 1; INK.p = 0;
+  INK.t0 = performance.now(); INK.dur = RM ? .01 : dur; INK.run = true; INK.done = done || null;
+  INK.u.uSeed.value = rnd(0, 40);
+  const cv = $('ink'); cv.style.transition = 'none'; cv.style.opacity = 1; cv.style.visibility = 'visible';
+  INK.dirty = true; needDraw = true;
+}
+// the photo fully covers the court: the game does not need drawing
+const inkCovers = () => INK.R && $('ink').style.visibility === 'visible' && !INK.run && !INK.out;
+function inkHide(fadeMs) {
+  const cv = $('ink'); INK.run = false; INK.done = null;
+  if (!fadeMs) { cv.style.visibility = 'hidden'; return; }
+  cv.style.transition = `opacity ${fadeMs}ms`; cv.style.opacity = 0;
+  setTimeout(() => { if (!INK.run && cv.style.opacity === '0') cv.style.visibility = 'hidden'; }, fadeMs);
+}
+function inkFrame(now) {
+  if (!INK.R || $('ink').style.visibility !== 'visible') return;
+  if (INK.run) {
+    const u = clamp((now - INK.t0) / 1000 / INK.dur, 0, 1);
+    INK.p = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;    // ease in and out
+    INK.dirty = true;
+    if (u >= 1) {
+      INK.run = false;
+      if (INK.out) $('ink').style.visibility = 'hidden';
+      const d = INK.done; INK.done = null; d && d();
+    }
+  }
+  if (!INK.dirty) return;
+  INK.dirty = false;
+  const t = INK.u.uImg.value, ok = !!(t && t.ok);
+  INK.u.uHas.value = ok ? 1 : 0;
+  if (ok) INK.u.uImgA.value = t.image.width / t.image.height;
+  INK.u.uP.value = INK.p; INK.u.uOut.value = INK.out;
+  INK.R.render(INK.scene, INK.cam);
+}
+
 // ---------- game logic ----------
 function setupServe() {
   G.state = 'serve'; G.t = 0; G.rally = 0; G.ts = 1;
@@ -564,6 +693,7 @@ function setupServe() {
   G.mp = !winner(G.sP, G.sO) && !winner(G.sO, G.sP) && (winner(G.sP + 1, G.sO) || winner(G.sO + 1, G.sP));
   document.body.classList.toggle('mp', G.mp);
   ball.passed = false; ball.bounced = false; hist = [];
+  if (INK.R) inkTex(PH[(phI + 1) % PH.length]);   // the next point's photo is ready before it is needed
   hud();
 }
 // anticipation: the server tosses the ball and winds up before the strike
@@ -638,7 +768,8 @@ function point(who) {
 function reveal() {
   const who = G.last, over = winner(G.sP, G.sO) || winner(G.sO, G.sP);
   G.state = 'reveal'; G.t = 0;
-  phI = (phI + 1) % PH.length; setPhoto(PH[phI]); lit(true);
+  phI = (phI + 1) % PH.length; setPhoto(PH[phI]);
+  if (INK.R) ink('in', PH[phI], 1.1); else lit(true);
   if (ac) { sfx.shutter(); setTimeout(() => who === 'P' ? sfx.me() : sfx.them(), 120); }
   document.body.classList.remove('mp');
   $('revE').textContent = over ? (who === 'P' ? 'Match point won' : 'Match point lost') : (who === 'P' ? 'Point to you' : 'Point to opponent');
@@ -653,15 +784,20 @@ function reveal() {
   else sub += G.sP > G.sO ? 'You lead.' : G.sP < G.sO ? 'You trail.' : 'All square.';
   $('revP').textContent = sub;
   $('hud').hidden = true; $('msg').hidden = true;
-  const r = $('rev'); r.className = who === 'P' ? 'me' : 'them'; r.hidden = false; void r.offsetWidth; r.className += ' in go';
+  // the score arrives once the photo has mostly flooded in
+  setTimeout(() => {
+    if (G.state !== 'reveal') return;
+    const r = $('rev'); r.className = who === 'P' ? 'me' : 'them'; r.hidden = false; void r.offsetWidth; r.className += ' in go';
+  }, INK.R && !RM ? 650 : 0);
   setTension();
 }
 function afterReveal() {
-  if (G.state !== 'reveal' || G.t < .4) return;
+  if (G.state !== 'reveal' || G.t < 1) return;
   $('rev').hidden = true;
   if (winner(G.sP, G.sO) || winner(G.sO, G.sP)) { endMatch(); return; }
   lit(false); $('hud').hidden = false; $('msg').hidden = false;
   setupServe();
+  ink('out', null, 1);
 }
 // AI racket: eases in and out of its runs instead of snapping to full speed
 function drive(pad, aPad, toward, dt) {
@@ -702,7 +838,7 @@ function step(dt) {
   G.t += dt;
   G.pulse = Math.max(0, G.pulse - dt * 1.5);
   if (G.mode !== 'play') return;
-  if (G.state === 'reveal') { if (G.t > 3) afterReveal(); return; }
+  if (G.state === 'reveal') { if (G.t > 4) afterReveal(); return; }
   movePlayer(dt);
   drive(O, OA, ball.va > 0, dt);
   springPad(P, true, dt); springPad(O, false, dt);
@@ -764,7 +900,7 @@ function placeRacket(r, pad, aPos, isP, t) {
 }
 function render(now, dt) {
   // nothing to draw while a photo or menu covers the court
-  if (document.body.classList.contains('lit') && !needDraw) return;
+  if ((document.body.classList.contains('lit') || inkCovers()) && !needDraw) return;
   needDraw = false;
   const t = now / 1000;
   const inPlay = G.mode === 'play' && G.state !== 'reveal';
@@ -854,6 +990,7 @@ function showTitle() {
   ['hud', 'pz', 'end', 'rev', 'msg'].forEach(id => $(id).hidden = true);
   showScreen('title'); $('rec').textContent = recText();
   setPhoto(HERO); lit(true); setAmb(); setTension();
+  inkHide(700);
 }
 function startMatch() {
   audio();
@@ -862,6 +999,8 @@ function startMatch() {
   Object.assign(P, mkPad()); Object.assign(O, mkPad());
   ['title', 'pz', 'end', 'rev'].forEach(id => $(id).hidden = true);
   $('hud').hidden = false; $('msg').hidden = false;
+  // the photo on screen dissolves away to reveal the court
+  ink('out', $('ink').style.visibility === 'visible' ? null : (curPhoto || HERO), 1.1);
   phI = 0; setPhoto(PH[0]); lit(false);
   if (ac && !RM) for (let i = 0; i < 4; i++) sfx.clunk(.35 + .28 * i);
   setAmb(); setupServe(); paintCourt();
@@ -951,11 +1090,13 @@ function frame(now) {
     acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; }
   }
   render(now, dt);
+  inkFrame(now);
   requestAnimationFrame(frame);
 }
 function start(data) {
   if (data && DIFF[data.diff]) { G.diff = data.diff; $('d-' + data.diff).checked = true; }
   try { initGL(); } catch (e) { $('err').hidden = false; return; }
+  try { initInk(); inkTex(HERO); inkTex(PH[1]); } catch (e) { INK.R = null; }
   setMute(muted); fitCamera(); showTitle();
   addEventListener('resize', fitCamera);
   document.fonts && document.fonts.ready.then(paintCourt);
