@@ -115,6 +115,7 @@ kbd{font:600 13px "Inter Tight",sans-serif;border:1px solid var(--line);border-b
 .tag.pop b{animation:popn .6s both}
 @keyframes pop{0%{transform:none}18%{transform:scale(1.16,.86)}40%{transform:scale(.95,1.07)}65%{transform:scale(1.03,.98)}100%{transform:none}}
 @keyframes popn{0%{transform:translateY(60%) scale(.6);opacity:0}45%{transform:translateY(-12%) scale(1.25,1.3);opacity:1}100%{transform:none}}
+@media (max-aspect-ratio:20/21){#hud .sc{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:calc(var(--net,50vh) - 20px);justify-content:space-between}}
 #tP b{color:var(--ball)}#tO b{color:var(--opp)}
 #msg{position:fixed;z-index:6;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;font-weight:600;font-size:15px;color:var(--dim);pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.8)}
 #msg.hot{color:var(--ball);animation:pop .5s}
@@ -373,12 +374,14 @@ const keys = { n: 0, p: 0 };
 const D = () => DIFF[G.diff];
 const serverFor = n => n === 0 ? 'P' : (Math.floor((n - 1) / 2) % 2 === 0 ? 'O' : 'P');
 const winner = (x, y) => (x >= 7 && x - y >= 2) || x >= 10;
-const W3 = (a, b, y) => new T.Vector3(a - NET, y, b);
+// SK widens the court on screen (not in the rules) so its lines reach the screen edges whatever the screen's shape
+let SK = 1;
+const W3 = (a, b, y) => new T.Vector3(a - NET, y, b * SK);
 
 // ---------- 3D scene (kept light: 2 lights, no shadow maps, few draw calls) ----------
 let R, scene, cam, hemi, courtTex, courtCtx, courtMat, ballS, ballV, ballM, ballGlow, ballShadow, trail = [], hist = [],
-  rP, rO, ringPool = [], pts, ptsData = [], V = false, fovBase = 30, baseUnder = null, baseOver = null, baseV = null;
-const camBase = new T.Vector3();
+  rP, rO, court, netG, ringPool = [], pts, ptsData = [], V = false, fovBase = 30, baseUnder = null, baseOver = null, baseV = null;
+const camBase = new T.Vector3(), projM = new T.Matrix4(), projMI = new T.Matrix4();
 const CW = 1536, CH = 819, RUNOFF = 'rgb(13,36,98)'; // court texture: a -3..27, b -8..8
 
 function canvasTex(w, h, draw) {
@@ -415,12 +418,6 @@ function paintBase() {
   g.fillStyle = 'rgba(255,255,255,.035)';
   for (let i = 0; i < 5000; i++) g.fillRect(px(Math.random() * L), py((Math.random() * 2 - 1) * HALF), 2, 2);
   g = baseOver.getContext('2d');
-  // lettering on the run-off where the screen has room: behind the baselines in portrait, beside the sidelines in landscape
-  const words = V ? [[-1.5, 0, Math.PI / 2], [L + 1.5, 0, Math.PI / 2]] : [[NET / 2, -HALF - 1.1, 0], [NET * 1.5, HALF + 1.1, 0]];
-  for (const [a, b, r] of words) {
-    g.save(); g.fillStyle = 'rgba(255,255,255,.14)'; g.font = `${.75 * kk}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.translate(px(a), py(b)); g.rotate(r); g.fillText('AFTER HOURS', 0, 0); g.restore();
-  }
   g.strokeStyle = 'rgba(250,252,255,.96)'; g.shadowColor = 'rgba(210,230,255,.9)'; g.shadowBlur = 10;
   const ln = (a0, b0, a1, b1, w = .07) => { g.lineWidth = w * kk; g.beginPath(); g.moveTo(px(a0), py(b0)); g.lineTo(px(a1), py(b1)); g.stroke(); };
   ln(0, -HALF - .035, 0, HALF + .035, .1); ln(L, -HALF - .035, L, HALF + .035, .1);
@@ -500,7 +497,7 @@ function initGL() {
   const cc = document.createElement('canvas'); cc.width = CW; cc.height = CH; courtCtx = cc.getContext('2d');
   courtTex = new T.CanvasTexture(cc); courtTex.encoding = T.sRGBEncoding; courtTex.anisotropy = Math.min(4, R.capabilities.getMaxAnisotropy());
   courtMat = new T.MeshBasicMaterial({ map: courtTex, transparent: true, color: 0xe0e0e0 });
-  const court = new T.Mesh(new T.PlaneGeometry(30, 16), courtMat);
+  court = new T.Mesh(new T.PlaneGeometry(30, 16), courtMat);
   court.rotation.x = -Math.PI / 2; scene.add(court);
   // floor: the run-off colour out to the horizon, lit by the same floodlight value as the court
   const floor = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicMaterial({ map: canvasTex(2, 2, g => { g.fillStyle = RUNOFF; g.fillRect(0, 0, 2, 2); }) }));
@@ -513,14 +510,15 @@ function initGL() {
     for (let y = 0; y <= h; y += 5) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   });
   const net = new T.Mesh(new T.PlaneGeometry(12.6, .88), new T.MeshBasicMaterial({ map: netTex, transparent: true, side: T.DoubleSide, alphaTest: .05 }));
-  net.rotation.y = Math.PI / 2; net.position.set(0, .44, 0); scene.add(net);
+  netG = new T.Group(); scene.add(netG);
+  net.rotation.y = Math.PI / 2; net.position.set(0, .44, 0); netG.add(net);
   const white = new T.MeshBasicMaterial({ color: 0xf4f6fb });
-  const tape = new T.Mesh(new T.BoxGeometry(.07, .08, 12.6), white); tape.position.set(0, .9, 0); scene.add(tape);
-  const strap = new T.Mesh(new T.BoxGeometry(.05, .86, .08), white); strap.position.set(0, .45, 0); scene.add(strap);
+  const tape = new T.Mesh(new T.BoxGeometry(.07, .08, 12.6), white); tape.position.set(0, .9, 0); netG.add(tape);
+  const strap = new T.Mesh(new T.BoxGeometry(.05, .86, .08), white); strap.position.set(0, .45, 0); netG.add(strap);
   const postMat = new T.MeshLambertMaterial({ color: 0x1d2a44 });
-  for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(.07, .07, 1.05, 10), postMat); p.position.set(0, .52, s * 6.35); scene.add(p); }
+  for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(.07, .07, 1.05, 10), postMat); p.position.set(0, .52, s * 6.35); netG.add(p); }
   const netShade = new T.Mesh(new T.PlaneGeometry(.5, 12.6), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22, depthWrite: false }));
-  netShade.rotation.x = -Math.PI / 2; netShade.position.set(.35, .01, 0); scene.add(netShade);
+  netShade.rotation.x = -Math.PI / 2; netShade.position.set(.35, .01, 0); netG.add(netShade);
 
   rP = makeRacket(0xc8ea12); rO = makeRacket(0xff3d24);
   scene.add(rP.grp, rO.grp);
@@ -560,18 +558,34 @@ function fitCamera() {
   const w = innerWidth, h = innerHeight;
   R.setSize(w, h, false);
   V = h > w * 1.05;
-  cam.aspect = w / h; cam.fov = fovBase = V ? 40 : 30; cam.updateProjectionMatrix();
-  const el = (V ? 56 : 64) * Math.PI / 180;
-  const corners = [];
-  // the court fills the screen: only a thin margin for the rackets and the score tags
-  for (const a of [-.55, L + .55]) for (const b of [-5.6, 5.6]) for (const y of [0, 1.2]) corners.push(W3(a, b, y));
-  const lim = [1, V ? .84 : .9, -.99];
-  let d = 10;
-  for (; d < 200; d += .1) {
-    if (V) cam.position.set(-d * Math.cos(el), d * Math.sin(el), 0); else cam.position.set(0, d * Math.sin(el), d * Math.cos(el));
-    cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
-    if (corners.every(c => { const p = c.clone().project(cam); return Math.abs(p.x) < lim[0] && p.y < lim[1] && p.y > lim[2]; })) break;
+  cam.aspect = w / h; cam.fov = fovBase = V ? 32 : 24; cam.updateProjectionMatrix();
+  const el = (V ? 62 : 70) * Math.PI / 180, lim = .985;
+  const place = d => { if (V) cam.position.set(-d * Math.cos(el), d * Math.sin(el), 0); else cam.position.set(0, d * Math.sin(el), d * Math.cos(el)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); };
+  const v = new T.Vector3();
+  // the court lines touch the screen edges: try widths, and for each one zoom and centre the view on the court's outline;
+  // keep the width that fills both directions best
+  place(V ? 44 : 52); cam.updateProjectionMatrix();
+  const box = k => {
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (const a of [-.8, L + .8]) for (const b of [-HALF, HALF]) { v.set(a - NET, 0, b * k).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    return { x0, x1, y0, y1, z: Math.min(2 * lim / (x1 - x0), 2 * lim / (y1 - y0)) };
+  };
+  let best = null;
+  for (let k = .7; k <= 1.75; k += .01) {
+    const b = box(k), score = Math.min(b.z * (b.x1 - b.x0), b.z * (b.y1 - b.y0)) - Math.abs(k - 1) * .02;
+    if (!best || score > best.score) best = { score, k, b };
   }
+  SK = best.k;
+  const { b } = best, pm = cam.projectionMatrix.elements;
+  pm[0] *= b.z; pm[5] *= b.z;
+  pm[8] = b.z * (b.x0 + b.x1) / 2; pm[9] = b.z * (b.y0 + b.y1) / 2;   // shift so the court's outline is centred
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  projM.copy(cam.projectionMatrix); projMI.copy(cam.projectionMatrixInverse);
+  court.scale.y = SK; netG.scale.z = SK;
+  // portrait: the score tags sit at the ends of the net, clear of the opponent's racket along the top edge
+  v.set(0, .45, 0).project(cam); document.body.style.setProperty('--net', ((1 - v.y) / 2 * h).toFixed(1) + 'px');
+  for (const r of [rP, rO]) { r.grp.scale.setScalar(SK); r.shadow.scale.set(HB * 2.2 * SK, HA * 2.6 * SK, 1); }
+  ballGlow.scale.set(BR * 6 * SK, BR * 6 * SK, 1);
   camBase.copy(cam.position);
   inkSize();
   paintCourt();
@@ -745,7 +759,6 @@ function strike(pad, isP, sp) {
   G.bflash = 1;
   play('hit', sp, panOf(ball.a, ball.b), kOf(ball.a));
   const col = isP ? 0xdcf542 : 0xff6b57;
-  ring(ball.a, ball.b, col, 1.8, .45);
   burst(ball.a, ball.b, ballY(), col, 22, 5, 3);
 }
 function hit(pad, dir) {
@@ -759,7 +772,7 @@ function hit(pad, dir) {
   if (isP) { G.hits++; G.top = Math.max(G.top, sp); }
   aimAI(dir > 0 ? O : P);
   strike(pad, isP, sp);
-  if (G.rally >= 6 && G.rally % 3 === 0) { G.pulse = 1; ring(ball.a, ball.b, 0xffffff, 3.2, .7); }
+  if (G.rally >= 6 && G.rally % 3 === 0) { G.pulse = 1; }
   hud();
 }
 function ballZ(p) {
@@ -875,14 +888,14 @@ function step(dt) {
     const Lb = HALF - BR;
     if (ball.b > Lb || ball.b < -Lb) {
       ball.b = Math.sign(ball.b) * (2 * Lb - Math.abs(ball.b)); ball.vb *= -1; play('wall', panOf(ball.a, ball.b));
-      burst(ball.a, ball.b, ballY(), 0xffffff, 12, 3, 2); ring(ball.a, ball.b, 0x9fc4ff, .7, .35);
+      burst(ball.a, ball.b, ballY(), 0xffffff, 12, 3, 2);
     }
     const p = (ball.a - ball.from) / (ball.to - ball.from);
     ball.z = ballZ(p);
     if (!ball.bounced && p >= .68) {
       ball.bounced = true; G.bT = performance.now();
       play('bounce', panOf(ball.a, ball.b), kOf(ball.a));
-      ring(ball.a, ball.b, 0xffffff, .9, .5); burst(ball.a, ball.b, .05, 0xcfe0ff, 10, 1.6, 1.2);
+      burst(ball.a, ball.b, .05, 0xcfe0ff, 10, 1.6, 1.2);
     }
     if (G.state === 'rally') {
       const fp = PA + CONTACT, fo = OA - CONTACT;
@@ -906,8 +919,8 @@ function placeRacket(r, pad, aPos, isP, t) {
   vZ.crossVectors(vX, vY).normalize(); vY.crossVectors(vZ, vX).normalize();
   m4.makeBasis(vX, vY, vZ); r.grp.quaternion.setFromRotationMatrix(m4);
   const a = aPos - back * .2 * s;
-  r.grp.position.set(a - NET, HB * Math.cos(th) + .14 + .1 * Math.max(0, s), pad.b);
-  r.shadow.position.set(a - NET + back * .35, .012, pad.b);
+  r.grp.position.set(a - NET, (HB * Math.cos(th) + .14 + .1 * Math.max(0, s)) * SK, pad.b * SK);
+  r.shadow.position.set(a - NET + back * .35 * SK, .012, pad.b * SK);
   r.frameMat.emissiveIntensity = .3 + pad.vib * .9;
 }
 function render(now, dt) {
@@ -925,12 +938,12 @@ function render(now, dt) {
   courtMat.color.setRGB(c, c, c * (1 - heat * .05));
   hemi.intensity = 1.1 * (.4 + .6 * lightF);
   // ball: stretch along travel, squash on bounce and contact, spin, contact shadow
-  const by = ballY(), moving = G.state === 'rally' || G.state === 'point';
-  ballS.position.set(ball.a - NET, by, ball.b);
+  const by = ballY() * SK, moving = G.state === 'rally' || G.state === 'point';
+  ballS.position.set(ball.a - NET, by, ball.b * SK);
   const sp = Math.hypot(ball.va, ball.vb);
   if (moving) {
     const p = (ball.a - ball.from) / (ball.to - ball.from), vy = (ballZ(p + .01) - ballZ(p)) / .01 * (ball.va / (ball.to - ball.from)) * .9;
-    dirV.set(ball.va, vy, ball.vb); const s3 = dirV.length(); dirV.normalize();
+    dirV.set(ball.va, vy * SK, ball.vb * SK); const s3 = dirV.length(); dirV.normalize();
     const st = 1 + Math.min(.26, s3 * .009);
     ballV.quaternion.setFromUnitVectors(X1, dirV); ballV.scale.set(st, 1 / Math.sqrt(st), 1 / Math.sqrt(st));
     ballM.rotation.z -= sp * dt / BR * .6;
@@ -938,18 +951,18 @@ function render(now, dt) {
   const tb = (now - G.bT) / 1000, th = (now - G.hT) / 1000;
   const fB = tb < 0 ? 1 : tb < .6 ? Math.exp(-tb * 12) * Math.cos(tb * 30) : 0;
   const fH = th < 0 ? 1 : th < .6 ? Math.exp(-th * 11) * Math.cos(th * 26) : 0;
-  ballS.scale.set((1 - .34 * fH) * (1 + .18 * fB), (1 - .36 * fB) * (1 + .16 * fH), (1 + .18 * fB) * (1 + .16 * fH));
+  ballS.scale.set((1 - .34 * fH) * (1 + .18 * fB) * SK, (1 - .36 * fB) * (1 + .16 * fH) * SK, (1 + .18 * fB) * (1 + .16 * fH) * SK);
   G.bflash = Math.max(0, G.bflash - dt * 4);
   ballGlow.position.copy(ballS.position); ballGlow.material.opacity = .45 + Math.min(.5, sp / 60) + G.pulse * .4 + G.bflash * .4;
-  ballShadow.position.set(ball.a - NET, .015, ball.b);
-  const ss = BR * 3 * (1 + by * .22); ballShadow.scale.set(ss, ss, 1); ballShadow.material.opacity = .55 * Math.max(.15, 1 - by / 3.5);
+  ballShadow.position.set(ball.a - NET, .015, ball.b * SK);
+  const ss = BR * 3 * SK * (1 + by * .22); ballShadow.scale.set(ss, ss, 1); ballShadow.material.opacity = .55 * Math.max(.15, 1 - by / 3.5);
   const fast = clamp((sp - 12) / 16, 0, 1), n = trail.length, showTrail = !RM && moving;
   for (let i = 0; i < n; i++) {
     const s = trail[i], h = hist[hist.length - 1 - i * 5];
     if (!showTrail || !h) { s.visible = false; continue; }
     const f = 1 - i / n;
-    s.visible = true; s.position.set(h[0] - NET, h[2], h[1]);
-    const sz = BR * (1.3 + fast * 1.3) * f; s.scale.set(sz * 2, sz * 2, 1);
+    s.visible = true; s.position.set(h[0] - NET, h[2] * SK, h[1] * SK);
+    const sz = BR * SK * (1.3 + fast * 1.3) * f; s.scale.set(sz * 2, sz * 2, 1);
     s.material.opacity = f * (.25 + fast * .4);
   }
   ballS.visible = ballGlow.visible = ballShadow.visible = inPlay;
@@ -1051,9 +1064,9 @@ const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), -.7),
 function toB(x, y) {
   // map against the resting camera so camera motion never moves your racket
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
-  cam.position.copy(camBase); cam.lookAt(0, 0, 0); cam.fov = fovBase; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  cam.position.copy(camBase); cam.lookAt(0, 0, 0); cam.projectionMatrix.copy(projM); cam.projectionMatrixInverse.copy(projMI); cam.updateMatrixWorld();
   ray.setFromCamera(ndc, cam);
-  return ray.ray.intersectPlane(plane, hitP) ? hitP.z : P.tb;
+  return ray.ray.intersectPlane(plane, hitP) ? hitP.z / SK : P.tb;
 }
 const onUI = e => e.target.closest && e.target.closest('button,label,#title,#end,#pz');
 addEventListener('pointermove', e => { if (G.mode === 'play' && !G.paused) P.tb = toB(e.clientX, e.clientY); });
